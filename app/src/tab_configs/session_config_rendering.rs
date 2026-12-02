@@ -16,6 +16,7 @@ use warpui::ui_components::components::UiComponent;
 use warpui::{Element, EventContext};
 
 use crate::appearance::Appearance;
+use crate::lite_i18n::choose;
 use crate::tab_configs::session_config::SessionType;
 use crate::ui_components::blended_colors;
 use crate::view_components::callout_bubble::{
@@ -87,7 +88,7 @@ where
     let on_accent_bg = bg.is_some();
     let on_select = Arc::new(on_select);
 
-    let label = Text::new_inline("Session type".to_string(), appearance.ui_font_family(), 12.)
+    let label = Text::new_inline(choose("Session type", "会话类型").to_string(), appearance.ui_font_family(), 12.)
         .with_color(if on_accent_bg {
             callout_label_color(appearance)
         } else {
@@ -224,7 +225,7 @@ where
     let on_accent_bg = bg.is_some();
 
     let label = Text::new_inline(
-        "Select directory".to_string(),
+        choose("Select directory", "选择目录").to_string(),
         appearance.ui_font_family(),
         12.,
     )
@@ -356,7 +357,7 @@ where
             if state.is_hovered() {
                 let tooltip = Container::new(
                     Text::new_inline(
-                        "Select a git repository to enable worktree support".to_string(),
+                        choose("Select a git repository to enable worktree support", "选择 Git 仓库以启用 worktree").to_string(),
                         font_family,
                         12.,
                     )
@@ -400,7 +401,7 @@ where
         blended_colors::text_sub(theme, theme.background())
     };
     let label = Text::new(
-        "Automatically create a worktree when opening a new tab",
+        choose("Automatically create a worktree when opening a new tab", "新建标签页时自动创建 worktree"),
         appearance.ui_font_family(),
         12.,
     )
@@ -534,7 +535,7 @@ where
     };
 
     let label = Text::new(
-        "Auto-generate worktree branch name",
+        choose("Auto-generate worktree branch name", "自动生成 worktree 分支名称"),
         appearance.ui_font_family(),
         12.,
     )

@@ -62,3 +62,17 @@ fn full_build_retains_english_labels() {
         "JetBrains Mono (default)"
     );
 }
+
+#[test]
+fn terminal_ui_labels_are_localized_without_changing_unknown_values() {
+    assert_eq!(
+        crate::lite_i18n::text("Maximize pane"),
+        crate::lite_i18n::choose("Maximize pane", "最大化分屏")
+    );
+    assert_eq!(
+        crate::lite_i18n::text("Copy output as Markdown"),
+        crate::lite_i18n::choose("Copy output as Markdown", "以 Markdown 格式复制输出")
+    );
+    assert_eq!(crate::lite_i18n::text("ssh user@host"), "ssh user@host");
+    assert_eq!(crate::lite_i18n::text("/home/user"), "/home/user");
+}

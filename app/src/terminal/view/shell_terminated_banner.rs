@@ -11,11 +11,12 @@ use warpui::ui_components::button::ButtonVariant;
 use warpui::ui_components::components::UiComponent as _;
 use warpui::{Entity, SingletonEntity as _, TypedActionView, View, ViewContext};
 
+use crate::lite_i18n::choose;
 use crate::terminal::model::terminal_model::ExitReason;
 use crate::ui_components;
 
-const FILE_ISSUE_TEXT: &str = "File issue";
-const MORE_INFO_TEXT: &str = "More info";
+const FILE_ISSUE_TEXT: &str = choose("File issue", "提交问题");
+const MORE_INFO_TEXT: &str = choose("More info", "更多信息");
 
 /// A banner to display when the shell process terminates.
 ///
@@ -147,8 +148,8 @@ impl TerminationType {
 
     fn text(&self, appearance: &Appearance) -> Box<dyn Element> {
         let text = match self {
-            TerminationType::PtySpawnFailure { .. } => "Shell process could not start!",
-            TerminationType::Premature { .. } => "Shell process exited prematurely!",
+            TerminationType::PtySpawnFailure { .. } => choose("Shell process could not start!", "无法启动 Shell 进程！"),
+            TerminationType::Premature { .. } => choose("Shell process exited prematurely!", "Shell 进程意外退出！"),
         };
 
         Text::new(text, appearance.ui_font_family(), 14.)
@@ -218,7 +219,7 @@ impl TerminationType {
                 vec![
                     ui_builder
                         .button(ButtonVariant::Text, handles[0].clone())
-                        .with_text_label("Copy error".to_string())
+                        .with_text_label(choose("Copy error", "复制错误信息").to_string())
                         .build()
                         .on_click(move |evt_ctx, _ctx, _position| {
                             evt_ctx.dispatch_typed_action(Action::CopyPtySpawnError(

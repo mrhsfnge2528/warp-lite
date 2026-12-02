@@ -15,6 +15,7 @@ use warpui::{
     AppContext, Element, Entity, ModelHandle, SingletonEntity, TypedActionView, View, ViewContext,
 };
 
+use crate::lite_i18n::choose;
 use crate::WorkspaceAction;
 use crate::ai::blocklist::agent_view::{
     AgentViewController, AgentViewControllerEvent, AgentViewEntryOrigin,
@@ -160,7 +161,7 @@ impl View for TerminalViewZeroStateBlock {
             )
             .with_child(
                 Text::new(
-                    "New terminal session",
+                    choose("New terminal session", "新建终端会话"),
                     appearance.ui_font_family(),
                     title_font_size,
                 )
@@ -293,7 +294,7 @@ impl View for TerminalViewZeroStateBlock {
                 theme.disabled_text_color(theme.background())
             };
             Text::new(
-                "Don't show again",
+                choose("Don't show again", "不再显示"),
                 appearance.ui_font_family(),
                 appearance.monospace_font_size() - 4.,
             )

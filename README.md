@@ -1,5 +1,7 @@
 # Warp Lite
 
+> 本仓库是 [AnxiangLemon/warp-lite](https://github.com/AnxiangLemon/warp-lite) 的公开中文化 Fork。保留上游 Git 历史、原作者版权声明和 MIT / AGPL v3 许可划分。中文化仅修改应用显示文案，保留 Shell 命令、配置字段、路径及操作 ID。当前为分阶段中文化，未声明全界面覆盖或新的跨平台验证结果。
+
 基于 [Warp](https://github.com/warpdotdev/warp) 源码独立维护的本地终端版本，保留真实的终端模型、ConPTY、GPU 渲染、标签分组与分屏，关闭内置 AI、账户登录、计费、云同步和遥测服务。
 
 当前已在 **Windows x64 / MSVC / Rust 1.92.0** 上完成源码构建与真实 GUI 测试。`0.1.0` 的优化构建 EXE 约 **50.87 MiB**，Windows x64 下载包约 **21.46 MiB**。macOS、Linux 和 Windows ARM64 尚未完成本轮运行验证。

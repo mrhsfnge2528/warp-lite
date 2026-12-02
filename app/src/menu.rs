@@ -28,7 +28,7 @@ use warpui::{
 };
 
 use crate::appearance::Appearance;
-use crate::lite_i18n::text;
+use crate::lite_i18n::{choose, text};
 use crate::safe_triangle::SafeTriangle;
 use crate::themes::theme::Fill;
 use crate::ui_components::buttons::icon_button_with_color;
@@ -2575,9 +2575,9 @@ impl<A: Action + Clone> SubMenu<A> {
 
                 let instructions = if matches!(self.selected_item(), Some(MenuItem::Submenu { .. }))
                 {
-                    "Press the up key or the down key to select a menu item. Press the right key to open the submenu"
+                    choose("Press the up key or the down key to select a menu item. Press the right key to open the submenu", "按上、下方向键选择菜单项，按右方向键打开子菜单。")
                 } else {
-                    "Press the up key or the down key to select a menu item"
+                    choose("Press the up key or the down key to select a menu item", "按上、下方向键选择菜单项。")
                 };
 
                 Custom(AccessibilityContent::new(
@@ -2587,23 +2587,23 @@ impl<A: Action + Clone> SubMenu<A> {
                 ))
             }
             OpenSubmenu => Custom(AccessibilityContent::new(
-                String::from("Submenu Expanded"),
-                "Press the right key to open the selected submenu",
+                String::from(choose("Submenu Expanded", "子菜单已展开")),
+                choose("Press the right key to open the selected submenu", "按右方向键打开选中的子菜单。"),
                 WarpA11yRole::TextRole,
             )),
             CloseSubmenu(_) => Custom(AccessibilityContent::new(
-                String::from("Submenu Closed"),
-                "Removing focus from a submenu will close the submenu",
+                String::from(choose("Submenu Closed", "子菜单已关闭")),
+                choose("Removing focus from a submenu will close the submenu", "焦点离开子菜单后，子菜单将关闭。"),
                 WarpA11yRole::TextRole,
             )),
             Close(_) => Custom(AccessibilityContent::new(
-                String::from("Menu Closed"),
-                "Press the escape key to close the menu",
+                String::from(choose("Menu Closed", "菜单已关闭")),
+                choose("Press the escape key to close the menu", "按 Esc 键关闭菜单。"),
                 WarpA11yRole::TextRole,
             )),
             Enter => Custom(AccessibilityContent::new(
-                String::from("Action Selected"),
-                "Press the enter key to execute the selected menu item action",
+                String::from(choose("Action Selected", "已选择操作")),
+                choose("Press the enter key to execute the selected menu item action", "按 Enter 键执行选中的操作。"),
                 WarpA11yRole::TextRole,
             )),
             HoverSubmenuLeafNode { .. }

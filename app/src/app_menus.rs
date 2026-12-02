@@ -100,12 +100,95 @@ fn custom_shortcut(action: CustomAction) -> Option<Keystroke> {
     trigger_to_keystroke(&Trigger::Custom(action.into()))
 }
 
+/// Translate native-menu labels without changing their action identifiers.
+fn localize_menu_action(action: CustomAction, label: String) -> String {
+    if !cfg!(feature = "warp_lite") {
+        return label;
+    }
+    let translated = match action {
+        CustomAction::NewTab => "新建标签页",
+        CustomAction::NewFile => "新建文件",
+        CustomAction::ShowAboutWarp => "关于 Warp Lite",
+        CustomAction::ShowSettings => "设置",
+        CustomAction::ConfigureKeybindings => "配置快捷键",
+        CustomAction::ShowAppearance => "外观设置",
+        CustomAction::FocusInput => "聚焦命令输入框",
+        CustomAction::ClearBlocks => "清空命令块",
+        CustomAction::AddNextOccurrence => "添加下一个匹配项",
+        CustomAction::AddCursorAbove => "在上方添加光标",
+        CustomAction::AddCursorBelow => "在下方添加光标",
+        CustomAction::CycleNextSession => "切换到下一个会话",
+        CustomAction::CyclePrevSession => "切换到上一个会话",
+        CustomAction::Cut => "剪切",
+        CustomAction::Copy => "复制",
+        CustomAction::Paste => "粘贴",
+        CustomAction::Undo => "撤销",
+        CustomAction::Redo => "重做",
+        CustomAction::CommandPalette => "搜索操作",
+        CustomAction::ClearEditor => "清空输入框",
+        CustomAction::Find => "查找",
+        CustomAction::SelectAll => "全选",
+        CustomAction::HistorySearch => "搜索历史记录",
+        CustomAction::SaveCurrentConfig => "保存当前配置",
+        CustomAction::History => "命令历史",
+        CustomAction::IncreaseFontSize => "增大字号",
+        CustomAction::DecreaseFontSize => "减小字号",
+        CustomAction::ResetFontSize => "恢复默认字号",
+        CustomAction::IncreaseZoom => "放大界面",
+        CustomAction::DecreaseZoom => "缩小界面",
+        CustomAction::ResetZoom => "恢复默认缩放",
+        CustomAction::RenameTab => "重命名标签页",
+        CustomAction::SplitPaneRight => "向右分屏",
+        CustomAction::SplitPaneLeft => "向左分屏",
+        CustomAction::SplitPaneUp => "向上分屏",
+        CustomAction::SplitPaneDown => "向下分屏",
+        CustomAction::MoveTabLeft => "向左移动标签页",
+        CustomAction::MoveTabRight => "向右移动标签页",
+        CustomAction::ActivateNextTab => "切换到下一个标签页",
+        CustomAction::ActivatePreviousTab => "切换到上一个标签页",
+        CustomAction::ActivateNextPane => "切换到下一个分屏",
+        CustomAction::ActivatePreviousPane => "切换到上一个分屏",
+        CustomAction::NavigationPalette => "切换终端",
+        CustomAction::SelectBlockAbove => "选择上一个命令块",
+        CustomAction::SelectBlockBelow => "选择下一个命令块",
+        CustomAction::SelectAllBlocks => "选择所有命令块",
+        CustomAction::ToggleBookmarkBlock => "添加或取消书签",
+        CustomAction::FindWithinBlock => "在命令块中查找",
+        CustomAction::CopyBlock => "复制命令块",
+        CustomAction::CopyBlockCommand => "复制命令",
+        CustomAction::CopyBlockOutput => "复制输出",
+        CustomAction::CloseTab => "关闭标签页",
+        CustomAction::CloseOtherTabs => "关闭其他标签页",
+        CustomAction::CloseTabsRight => "关闭右侧标签页",
+        CustomAction::LaunchConfigPalette => "搜索启动配置",
+        CustomAction::FilesPalette => "搜索文件",
+        CustomAction::CommandSearch => "搜索命令历史",
+        CustomAction::ToggleKeybindingsPage => "显示或隐藏快捷键",
+        CustomAction::ScrollToTopOfSelectedBlocks => "滚动到命令块顶部",
+        CustomAction::ScrollToBottomOfSelectedBlocks => "滚动到命令块底部",
+        CustomAction::ToggleSyncAllTerminalInputsInAllTabs => "同步所有标签页的终端输入",
+        CustomAction::ToggleSyncTerminalInputsInCurrentTab => "同步当前标签页的终端输入",
+        CustomAction::DisableSyncTerminalInputs => "停止同步输入",
+        CustomAction::ReopenClosedSession => "重新打开已关闭的会话",
+        CustomAction::CloseCurrentSession => "关闭当前会话",
+        CustomAction::CloseWindow => "关闭窗口",
+        CustomAction::OpenRepository => "打开仓库",
+        CustomAction::NewTerminalTab => "新建终端标签页",
+        CustomAction::GoToLine => "跳转到指定行",
+        CustomAction::ToggleGlobalSearch => "显示或隐藏全局搜索",
+        _ => crate::lite_i18n::text(&label),
+    };
+    translated.to_owned()
+}
+
 fn default_name(action: CustomAction, ctx: &AppContext) -> String {
-    ctx.description_for_custom_action(action.into(), bindings::MAC_MENUS_CONTEXT)
+    let label = ctx
+        .description_for_custom_action(action.into(), bindings::MAC_MENUS_CONTEXT)
         .unwrap_or_else(|| {
             debug_assert!(false, "action should have a name: {action:?}");
             "<NO DESCRIPTION>".into()
-        })
+        });
+    localize_menu_action(action, label)
 }
 
 fn non_updateable_custom_item(action: CustomAction, ctx: &AppContext) -> MenuItem {
@@ -169,7 +252,7 @@ fn make_new_app_menu(ctx: &AppContext) -> Menu {
     ];
 
     menu_items.push(MenuItem::Custom(CustomMenuItem::new_with_submenu(
-        "Preferences",
+        choose("Preferences", "偏好设置"),
         |_| (),
         no_updates,
         None,
@@ -190,14 +273,14 @@ fn make_new_app_menu(ctx: &AppContext) -> Menu {
 
     menu_items.push(MenuItem::Separator);
     menu_items.push(link_menu_item(
-        "Privacy Policy...",
+        choose("Privacy Policy...", "隐私政策…"),
         links::PRIVACY_POLICY_URL.into(),
     ));
 
     let debug_menu_items = debug_menu_items();
     if !debug_menu_items.is_empty() {
         menu_items.push(MenuItem::Custom(CustomMenuItem::new_with_submenu(
-            "Debug",
+            choose("Debug", "调试"),
             |_| (),
             no_updates,
             None,
@@ -211,7 +294,7 @@ fn make_new_app_menu(ctx: &AppContext) -> Menu {
     menu_items.push(MenuItem::Standard(StandardAction::ShowAllApps));
     menu_items.push(MenuItem::Separator);
     menu_items.push(MenuItem::Custom(CustomMenuItem::new(
-        "Set Warp as Default Terminal",
+        choose("Set Warp as Default Terminal", "设为默认终端"),
         move |ctx| {
             DefaultTerminal::handle(ctx).update(ctx, |default_terminal, ctx| {
                 default_terminal.make_warp_default(ctx)
@@ -231,7 +314,7 @@ fn make_new_app_menu(ctx: &AppContext) -> Menu {
     )));
     menu_items.push(MenuItem::Separator);
     menu_items.push(MenuItem::Custom(CustomMenuItem::new(
-        "Log out",
+        choose("Log out", "退出登录"),
         auth::maybe_log_out,
         move |_, ctx| {
             let is_anonymous = AuthStateProvider::handle(ctx)
@@ -255,7 +338,7 @@ fn make_new_file_menu(ctx: &AppContext) -> Menu {
         MenuItem::Separator,
         updateable_custom_item_without_checkmark(CustomAction::OpenRepository, ctx),
         MenuItem::Custom(CustomMenuItem::new_with_submenu(
-            "Open Recent",
+            choose("Open Recent", "打开最近项目"),
             |_| (),
             |_props, ctx| {
                 let recent_repos = generate_recent_repos_for_menu(ctx);
@@ -302,7 +385,7 @@ fn make_new_edit_menu(ctx: &AppContext) -> Menu {
     ];
     let group_5 = vec![
         MenuItem::Custom(CustomMenuItem::new(
-            "Use Warp's Prompt",
+            choose("Use Warp's Prompt", "使用 Warp 提示符"),
             move |ctx| ctx.dispatch_global_action("app:toggle_user_ps1", &()),
             move |_props, ctx| MenuItemPropertyChanges {
                 checked: Some(
@@ -315,7 +398,7 @@ fn make_new_edit_menu(ctx: &AppContext) -> Menu {
             None,
         )),
         MenuItem::Custom(CustomMenuItem::new(
-            "Copy on Select within the Terminal",
+            choose("Copy on Select within the Terminal", "终端选中文本时复制"),
             move |ctx| {
                 ctx.dispatch_global_action("app:toggle_copy_on_select", &());
             },
@@ -341,7 +424,7 @@ fn make_new_edit_menu(ctx: &AppContext) -> Menu {
     edit_menu_items.push(MenuItem::Separator);
 
     edit_menu_items.push(MenuItem::Custom(CustomMenuItem::new_with_submenu(
-        "Synchronize Inputs",
+        choose("Synchronize Inputs", "同步输入"),
         |_| (),
         no_updates,
         None,
@@ -391,7 +474,7 @@ fn make_new_view_menu(ctx: &AppContext) -> Menu {
         updateable_custom_item_without_checkmark(CustomAction::Workflows, ctx),
         MenuItem::Separator,
         MenuItem::Custom(CustomMenuItem::new(
-            "Toggle Mouse Reporting",
+            choose("Toggle Mouse Reporting", "切换鼠标事件上报"),
             move |ctx| {
                 ctx.dispatch_global_action("workspace:toggle_mouse_reporting", &());
             },
@@ -408,7 +491,7 @@ fn make_new_view_menu(ctx: &AppContext) -> Menu {
             None,
         )),
         MenuItem::Custom(CustomMenuItem::new(
-            "Toggle Scroll Reporting",
+            choose("Toggle Scroll Reporting", "切换滚动事件上报"),
             move |ctx| {
                 ctx.dispatch_global_action("workspace:toggle_scroll_reporting", &());
             },
@@ -423,7 +506,7 @@ fn make_new_view_menu(ctx: &AppContext) -> Menu {
             None,
         )),
         MenuItem::Custom(CustomMenuItem::new(
-            "Toggle Focus Reporting",
+            choose("Toggle Focus Reporting", "切换焦点事件上报"),
             move |ctx| {
                 ctx.dispatch_global_action("workspace:toggle_focus_reporting", &());
             },
@@ -449,7 +532,7 @@ fn make_new_view_menu(ctx: &AppContext) -> Menu {
     items.extend([
         MenuItem::Separator,
         MenuItem::Custom(CustomMenuItem::new(
-            "Compact Mode",
+            choose("Compact Mode", "紧凑模式"),
             move |ctx| {
                 TerminalSettings::handle(ctx).update(ctx, |terminal_settings, ctx| {
                     let current_value = *terminal_settings.spacing_mode;
@@ -512,7 +595,7 @@ fn make_new_tab_menu(ctx: &AppContext) -> Menu {
         updateable_custom_item_without_checkmark(CustomAction::CloseOtherTabs, ctx),
         updateable_custom_item_without_checkmark(CustomAction::CloseTabsRight, ctx),
     ];
-    Menu::new("Tab", items)
+    Menu::new(choose("Tab", "标签页"), items)
 }
 
 fn make_new_ai_menu(ctx: &AppContext) -> Menu {
@@ -583,7 +666,7 @@ fn make_new_blocks_menu(ctx: &AppContext) -> Menu {
         items.extend(debug_items);
     }
 
-    Menu::new("Blocks", items)
+    Menu::new(choose("Blocks", "命令块"), items)
 }
 
 fn make_new_drive_menu(ctx: &AppContext) -> Menu {
@@ -627,7 +710,7 @@ fn make_new_drive_menu(ctx: &AppContext) -> Menu {
         ])
     }
 
-    Menu::new("Drive", items)
+    Menu::new(choose("Drive", "云端资料库"), items)
 }
 
 /// Returns [`MenuItem`]s that aid debugging to be included in the Block menu.
@@ -914,7 +997,7 @@ fn link_menu_item(title: &'static str, link: Cow<'static, str>) -> MenuItem {
 
 fn feedback_menu_item() -> MenuItem {
     MenuItem::Custom(CustomMenuItem::new(
-        "Send Feedback...",
+        choose("Send Feedback...", "提交反馈…"),
         move |ctx| {
             // Route through the root-view action so workspace windows can open the
             // guided AI flow, while non-workspace windows still fall back to the
@@ -931,9 +1014,9 @@ fn make_new_help_menu() -> Menu {
         choose("Help", "帮助"),
         vec![
             feedback_menu_item(),
-            link_menu_item("Warp Documentation...", links::USER_DOCS_URL.into()),
-            link_menu_item("GitHub Issues...", links::GITHUB_ISSUES_URL.into()),
-            link_menu_item("Join our Slack community...", links::SLACK_URL.into()),
+            link_menu_item(choose("Warp Documentation...", "Warp 文档…"), links::USER_DOCS_URL.into()),
+            link_menu_item(choose("GitHub Issues...", "GitHub 问题反馈…"), links::GITHUB_ISSUES_URL.into()),
+            link_menu_item(choose("Join our Slack community...", "加入 Slack 社区…"), links::SLACK_URL.into()),
         ],
     )
 }
@@ -967,7 +1050,7 @@ fn make_launch_config_menu_items(ctx: &mut AppContext) -> Vec<MenuItem> {
 
     // TODO(vorporeal): use non_updateable_custom_item() here instead
     launch_config_menu_items.push(MenuItem::Custom(CustomMenuItem::new(
-        "Save New...",
+        choose("Save New...", "另存为新配置…"),
         custom_action_dispatcher(CustomAction::SaveCurrentConfig),
         no_updates,
         custom_shortcut(CustomAction::SaveCurrentConfig),
@@ -1013,7 +1096,7 @@ fn make_new_elements_menu_items(ctx: &AppContext) -> Vec<MenuItem> {
             Some(Keystroke::parse("cmd-t").expect("Valid keystroke")),
         )),
         MenuItem::Custom(CustomMenuItem::new(
-            "New Agent Tab",
+            choose("New Agent Tab", "新建 Agent 标签页"),
             open_new_agent_tab_or_window,
             move |_props: &MenuItemProperties, ctx: &mut AppContext| {
                 let mut changes = MenuItemPropertyChanges::default();
@@ -1064,7 +1147,7 @@ fn make_new_elements_menu_items(ctx: &AppContext) -> Vec<MenuItem> {
     )));
 
     new_elements_menu.push(MenuItem::Custom(CustomMenuItem::new_with_submenu(
-        "Launch Configurations",
+        choose("Launch Configurations", "启动配置"),
         |_| (),
         |_props, ctx| MenuItemPropertyChanges {
             submenu: Some(Some(make_launch_config_menu_items(ctx))),
@@ -1175,11 +1258,12 @@ fn custom_action_updater(
             changes.disabled = Some(binding.is_none());
             if let Some(binding) = binding {
                 if let Some(description) = binding.description {
-                    changes.name = Some(
+                    changes.name = Some(localize_menu_action(
+                        action,
                         description
                             .resolve(ctx, bindings::MAC_MENUS_CONTEXT)
                             .into_owned(),
-                    );
+                    ));
                 }
                 changes.keystroke = Some(bindings::trigger_to_keystroke(binding.trigger));
             }
