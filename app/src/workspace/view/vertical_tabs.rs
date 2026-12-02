@@ -1197,6 +1197,13 @@ impl VerticalTabsPanelState {
             .filter(|(tab_index, tab)| {
                 let pane_group = tab.pane_group.as_ref(app);
                 let visible_pane_ids = pane_group.visible_pane_ids();
+                if cfg!(feature = "warp_lite")
+                    && pane_group.custom_title(app).is_some_and(|title| {
+                        title.to_lowercase().contains(&query_lower)
+                    })
+                {
+                    return true;
+                }
                 match resolved_mode {
                     VerticalTabsResolvedMode::Summary => {
                         let summary =
@@ -1807,6 +1814,14 @@ fn render_groups(
             .filter_map(|(tab_index, tab)| {
                 let pane_group = tab.pane_group.as_ref(app);
                 let visible_pane_ids = pane_group.visible_pane_ids();
+                if cfg!(feature = "warp_lite")
+                    && (workspace.current_workspace_state.tab_being_renamed() == Some(tab_index)
+                        || pane_group.custom_title(app).is_some_and(|title| {
+                            title.to_lowercase().contains(&query_lower)
+                        }))
+                {
+                    return Some((tab_index, None));
+                }
                 match resolved_mode {
                     VerticalTabsResolvedMode::Summary => {
                         let summary =
@@ -2156,9 +2171,17 @@ fn render_tab_group_internal(
     let is_in_multi_tab_selection = workspace.is_tab_in_multi_tab_selection(tab_index);
     let color_mode = compute_tab_group_color_mode(tab, pane_group, &visible_pane_ids, theme, app);
     let per_pane_colors = color_mode.into_per_pane_colors(&visible_pane_ids);
-    let is_being_renamed = is_active && workspace.current_workspace_state.is_tab_being_renamed();
+    let is_being_renamed =
+        workspace.current_workspace_state.tab_being_renamed() == Some(tab_index);
     let rename_editor = workspace.tab_rename_editor.clone();
     let has_custom_title = pane_group.custom_title(app).is_some();
+    // A grouped tab in Panes mode has no outer tab container. Keep one
+    // visible tab title/editor rather than duplicating it in every pane.
+    let show_lite_grouped_tab_header = cfg!(feature = "warp_lite")
+        && in_tab_group
+        && matches!(display_granularity, VerticalTabsDisplayGranularity::Panes)
+        && (has_custom_title || is_being_renamed);
+    let tab_title_in_header = uses_outer_group_container || show_lite_grouped_tab_header;
     // In Panes view, tabs inside a group render individual pane rows, so each
     // pane keeps its own generated title. Propagating the tab's custom title as
     // an override here would shadow every pane's title with the same string.
@@ -2245,10 +2268,10 @@ fn render_tab_group_internal(
                     display_granularity,
                     false,
                     displayed_tab_title_override.clone(),
-                    (!uses_outer_group_container).then_some(tab_index),
+                    (!tab_title_in_header).then_some(tab_index),
                     None,
-                    !uses_outer_group_container && is_being_renamed,
-                    (!uses_outer_group_container).then_some(rename_editor.clone()),
+                    !tab_title_in_header && is_being_renamed,
+                    (!tab_title_in_header).then_some(rename_editor.clone()),
                     false,
                     None,
                     tab.pinned,
@@ -2304,10 +2327,11 @@ fn render_tab_group_internal(
                     display_granularity,
                     true,
                     displayed_tab_title_override.clone(),
-                    (!uses_outer_group_container).then_some(tab_index),
-                    uses_outer_group_container.then_some(tab_index),
-                    !uses_outer_group_container && is_being_renamed,
-                    (!uses_outer_group_container).then_some(rename_editor.clone()),
+                    (!tab_title_in_header).then_some(tab_index),
+                    (uses_outer_group_container || show_lite_grouped_tab_header)
+                        .then_some(tab_index),
+                    !tab_title_in_header && is_being_renamed,
+                    (!tab_title_in_header).then_some(rename_editor.clone()),
                     is_pane_being_renamed,
                     is_pane_being_renamed.then_some(workspace.pane_rename_editor.clone()),
                     tab.pinned,
@@ -2409,7 +2433,25 @@ fn render_tab_group_internal(
             } else {
                 GROUP_BODY_BOTTOM_PADDING
             };
-            let mut container = Container::new(build_rows()).with_background(background);
+            let body = if show_lite_grouped_tab_header {
+                Flex::column()
+                    .with_cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .with_child(render_group_header(
+                        GroupHeaderProps {
+                            tab_index,
+                            pane_group,
+                            is_being_renamed,
+                            rename_editor: rename_editor.clone(),
+                            header_mouse_state: group_header_mouse_state.clone(),
+                        },
+                        app,
+                    ))
+                    .with_child(build_rows())
+                    .finish()
+            } else {
+                build_rows()
+            };
+            let mut container = Container::new(body).with_background(background);
             if FeatureFlag::GroupedTabs.is_enabled() && stack_panes_flush {
                 container = container
                     .with_corner_radius(CornerRadius::with_all(Radius::Pixels(ROW_CORNER_RADIUS)));
@@ -4006,10 +4048,22 @@ impl<'a> PaneProps<'a> {
     }
 
     fn displayed_title(&self) -> &str {
-        self.custom_vertical_tabs_title
-            .as_deref()
-            .or(self.display_title_override.as_deref())
-            .unwrap_or(self.title.as_str())
+        self.custom_display_title().unwrap_or(self.title.as_str())
+    }
+
+    fn custom_display_title(&self) -> Option<&str> {
+        if cfg!(feature = "warp_lite")
+            && matches!(self.display_granularity, VerticalTabsDisplayGranularity::Tabs)
+        {
+            // A tab row represents the whole tab, not its focused pane.
+            self.display_title_override
+                .as_deref()
+                .or(self.custom_vertical_tabs_title.as_deref())
+        } else {
+            self.custom_vertical_tabs_title
+                .as_deref()
+                .or(self.display_title_override.as_deref())
+        }
     }
 
     fn generated_or_tab_title(&self) -> &str {
@@ -4732,16 +4786,12 @@ fn render_title_override(
             .map(|rename_editor| render_inline_tab_rename_editor(rename_editor, appearance, app));
     }
 
-    props
-        .custom_vertical_tabs_title
-        .as_ref()
-        .or(props.display_title_override.as_ref())
-        .map(|title| {
-            Text::new_inline(title.clone(), appearance.ui_font_family(), font_size)
-                .with_clip(clip)
-                .with_color(text_color.into())
-                .finish()
-        })
+    props.custom_display_title().map(|title| {
+        Text::new_inline(title.to_owned(), appearance.ui_font_family(), font_size)
+            .with_clip(clip)
+            .with_color(text_color.into())
+            .finish()
+    })
 }
 
 fn render_pane_title_slot(

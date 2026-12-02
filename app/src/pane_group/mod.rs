@@ -5507,6 +5507,7 @@ impl PaneGroup {
 
     pub fn set_title(&mut self, title: &str, ctx: &mut ViewContext<Self>) {
         self.custom_title = Some(title.to_string()).filter(|t| !t.is_empty());
+        ctx.notify();
 
         // refocus on the focused pane
         if let Some(pane) = self.focused_pane_content(ctx) {
@@ -5516,6 +5517,7 @@ impl PaneGroup {
 
     pub fn clear_title(&mut self, ctx: &mut ViewContext<Self>) {
         self.custom_title = None;
+        ctx.notify();
 
         // refocus on the focused pane
         if let Some(pane) = self.focused_pane_content(ctx) {

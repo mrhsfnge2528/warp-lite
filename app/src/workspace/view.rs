@@ -1687,20 +1687,25 @@ impl Workspace {
         if let Some(tab_index) = self.current_workspace_state.tab_being_renamed() {
             self.current_workspace_state.clear_tab_being_renamed();
             let title = self.tab_rename_editor.as_ref(ctx).buffer_text(ctx);
-            let tab = &self.tabs[tab_index];
-            tab.pane_group.update(ctx, |view, ctx| {
-                // Only update the title if it was actually changed. Otherwise, lets assume
-                // user's intend was to cancel the operation.
-                if view.display_title(ctx) != title {
+            let changed = self.tabs.get(tab_index).is_some_and(|tab| {
+                tab.pane_group.update(ctx, |view, ctx| {
+                    if view.display_title(ctx) == title {
+                        return false;
+                    }
                     send_telemetry_from_ctx!(
                         TelemetryEvent::TabRenamed(TabRenameEvent::CustomNameSet),
                         ctx
                     );
                     view.set_title(&title, ctx);
-                }
+                    true
+                })
             });
             self.clear_tab_name_editor(ctx);
             self.update_window_title(ctx);
+            // The rename action saves before editing; save the committed title.
+            if changed {
+                ctx.dispatch_global_action("workspace:save_app", ());
+            }
             ctx.notify();
         }
     }
@@ -6047,6 +6052,12 @@ impl Workspace {
             self.set_is_agent_management_view_open(false, ctx);
         }
 
+        if cfg!(feature = "warp_lite") {
+            if let Some(group_id) = self.tabs[index].group_id {
+                self.expand_tab_group(group_id, ctx);
+            }
+            self.open_vertical_tabs_panel_if_enabled(ctx);
+        }
         self.set_active_tab_index(index, ctx);
 
         self.current_workspace_state.set_tab_being_renamed(index);
@@ -6065,7 +6076,9 @@ impl Workspace {
     }
 
     pub fn rename_tab(&mut self, index: usize, ctx: &mut ViewContext<Self>) {
-        let tab = &self.tabs[index];
+        let Some(tab) = self.tabs.get(index) else {
+            return;
+        };
         let title = tab.pane_group.as_ref(ctx).display_title(ctx);
 
         self.rename_tab_internal(index, &title, ctx);
@@ -6108,6 +6121,7 @@ impl Workspace {
                 );
             }
         });
+        self.update_window_title(ctx);
         ctx.notify();
     }
 

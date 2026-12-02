@@ -1584,6 +1584,70 @@ fn test_tab_renaming_editor_reset() {
 }
 
 #[test]
+fn test_tab_rename_commit_and_cancel() {
+    App::test((), |mut app| async move {
+        initialize_app(&mut app);
+        let workspace = mock_workspace(&mut app);
+        workspace.update(&mut app, |workspace, ctx| {
+            workspace.add_terminal_tab(false, ctx);
+            workspace.rename_tab(0, ctx);
+            workspace.tab_rename_editor.update(ctx, |editor, ctx| {
+                editor.insert_selected_text("生产服务器", ctx);
+            });
+            workspace.handle_tab_rename_editor_event(&Event::Enter, ctx);
+            assert_eq!(
+                workspace.tabs[0]
+                    .pane_group
+                    .as_ref(ctx)
+                    .custom_title(ctx)
+                    .as_deref(),
+                Some("生产服务器")
+            );
+            assert!(!workspace.current_workspace_state.is_tab_being_renamed());
+            assert_ne!(
+                workspace.tabs[1]
+                    .pane_group
+                    .as_ref(ctx)
+                    .custom_title(ctx)
+                    .as_deref(),
+                Some("生产服务器")
+            );
+
+            workspace.rename_tab(0, ctx);
+            workspace.tab_rename_editor.update(ctx, |editor, ctx| {
+                editor.insert_selected_text("cancelled", ctx);
+            });
+            workspace.handle_tab_rename_editor_event(&Event::Escape, ctx);
+            assert_eq!(
+                workspace.tabs[0]
+                    .pane_group
+                    .as_ref(ctx)
+                    .custom_title(ctx)
+                    .as_deref(),
+                Some("生产服务器")
+            );
+
+            workspace.rename_tab(0, ctx);
+            workspace.tab_rename_editor.update(ctx, |editor, ctx| {
+                editor.insert_selected_text("Backend API", ctx);
+            });
+            workspace.handle_tab_rename_editor_event(&Event::Blurred, ctx);
+            assert_eq!(
+                workspace.tabs[0]
+                    .pane_group
+                    .as_ref(ctx)
+                    .custom_title(ctx)
+                    .as_deref(),
+                Some("Backend API")
+            );
+            assert!(!workspace.current_workspace_state.is_tab_being_renamed());
+            workspace.rename_tab(usize::MAX, ctx);
+            assert!(!workspace.current_workspace_state.is_tab_being_renamed());
+        });
+    });
+}
+
+#[test]
 fn test_set_active_tab_name() {
     App::test((), |mut app| async move {
         initialize_app(&mut app);
